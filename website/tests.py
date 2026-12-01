@@ -4,6 +4,7 @@ from django.core import mail
 from unittest.mock import patch
 
 from .forms import ContactForm
+from .pricing import PRICING, monthly_estimate
 
 
 class ContactFormTests(TestCase):
@@ -51,9 +52,10 @@ class ContactViewTests(TestCase):
 
         with self.settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
                            CONTACT_RECIPIENT_EMAIL="recipient@example.com"):
-            response = self.client.post(reverse("contact"), data)
+            response = self.client.post(reverse("contact"), data, follow=True)
             self.assertEqual(response.status_code, 200)
             self.assertContains(response, "Your message has been sent.")
+            self.assertEqual(response.redirect_chain, [(reverse("contact"), 302)])
 
             # one email was sent to the configured recipient
             self.assertEqual(len(mail.outbox), 1)
@@ -90,7 +92,7 @@ class ContactViewTests(TestCase):
         ):
             response = self.client.post(reverse("contact"), data)
             self.assertEqual(response.status_code, 200)
-            self.assertContains(response, "Contact email is not configured yet")
+            self.assertContains(response, "The contact form is temporarily unavailable")
             self.assertEqual(len(mail.outbox), 0)
 
     def test_post_sends_sanitized_email_content(self):
@@ -105,7 +107,7 @@ class ContactViewTests(TestCase):
 
         with self.settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
                            CONTACT_RECIPIENT_EMAIL="recipient@example.com"):
-            response = self.client.post(reverse("contact"), data)
+            response = self.client.post(reverse("contact"), data, follow=True)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(len(mail.outbox), 1)
             sent = mail.outbox[0]
@@ -121,21 +123,23 @@ class PricingPageTests(TestCase):
     def test_pricing_page_renders_and_contains_tiers(self):
         response = self.client.get(reverse('pricing'))
         self.assertEqual(response.status_code, 200)
-        # single per-user tier available
-        self.assertContains(response, 'Per User')
-        self.assertContains(response, '$150')
+        self.assertContains(response, PRICING['plan_label'])
+        self.assertContains(response, f'data-rate="{PRICING["per_user"]}"')
+        self.assertContains(response, f'${PRICING["monthly_minimum"]} monthly minimum')
 
     def test_pricing_shows_features_and_request_link(self):
         response = self.client.get(reverse('pricing'))
-        self.assertContains(response, 'All services included')
-        self.assertContains(response, '24/7 helpdesk')
-        self.assertContains(response, 'Security monitoring')
-        self.assertContains(response, 'Backup, replication')
-        self.assertContains(response, 'No contract')
-        # calculator was commented out; ensure page still shows plan link
+        self.assertContains(response, 'Unlimited remote support during business hours')
+        self.assertContains(response, 'Onsite support')
+        self.assertContains(response, 'Licenses & specialist services')
+        self.assertContains(response, f'${PRICING["travel_hourly"]}/hour')
+        self.assertContains(response, 'After-hours availability and charges are agreed separately')
         self.assertContains(response, '?plan=per_user')
-        # link should include the plan identifier
-        self.assertContains(response, '?plan=per_user')
+
+    def test_estimate_applies_minimum_and_scales(self):
+        for users, expected in [(1, 300), (2, 300), (3, 300), (5, 500), (10, 1000), (500, 50000)]:
+            with self.subTest(users=users):
+                self.assertEqual(monthly_estimate(users), expected)
 
 
 class ContactPrefillTests(TestCase):
@@ -159,9 +163,43 @@ class ContactPrefillTests(TestCase):
 
         with self.settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
                            CONTACT_RECIPIENT_EMAIL="recipient@example.com"):
-            response = self.client.post(reverse('contact'), data)
+            response = self.client.post(reverse('contact'), data, follow=True)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(len(mail.outbox), 1)
             body = mail.outbox[0].body
             self.assertIn('Plan: per_user', body)
             self.assertIn('Selected services: ', body)
+
+    def test_estimate_team_size_is_prefilled_and_included_in_email(self):
+        response = self.client.get(reverse('contact') + '?plan=per_user&users=7')
+        self.assertEqual(response.context['form']['users'].value(), 7)
+        with self.settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend', CONTACT_RECIPIENT_EMAIL='recipient@example.com'):
+            self.client.post(reverse('contact'), {'name': 'Small Team', 'email': 'team@example.com', 'message': 'Please help us plan.', 'plan': 'per_user', 'users': 7})
+            self.assertEqual(len(mail.outbox), 1)
+            self.assertIn('Team size: 7', mail.outbox[0].body)
+
+    def test_invalid_team_size_query_is_ignored(self):
+        for value in ['invalid', '0', '-2', '501']:
+            with self.subTest(value=value):
+                response = self.client.get(reverse('contact') + '?users=' + value)
+                self.assertIsNone(response.context['form']['users'].value())
+
+
+class WebsitePageTests(TestCase):
+    def test_public_pages_render_and_identify_local_area(self):
+        for page in ['home', 'services', 'pricing', 'about', 'service_area', 'contact']:
+            with self.subTest(page=page):
+                response = self.client.get(reverse(page))
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, 'Dunn Technologies')
+                self.assertContains(response, 'Vancouver, Washington')
+
+    def test_contact_validation_is_visible_and_preserves_input(self):
+        with self.settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend'):
+            response = self.client.post(reverse('contact'), {'name': 'Alex', 'email': 'invalid', 'message': 'Keep this message', 'users': 0})
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, 'Please check your details.')
+            self.assertContains(response, 'Enter a valid email address.')
+            self.assertContains(response, 'Keep this message')
+            self.assertContains(response, 'for="id_email"')
+            self.assertEqual(len(mail.outbox), 0)

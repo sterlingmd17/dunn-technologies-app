@@ -1,41 +1,15 @@
 {% extends "website/base.html" %}
-{% block title %}Service Area | Dunn Technologies{% endblock %}
-{% block meta_description %}Dunn Technologies serves Greater Vancouver and Portland with remote-first managed IT support and onsite service when needed.{% endblock %}
-
+{% block title %}Portland & Vancouver, WA IT Support Service Area | Dunn Technologies{% endblock %}
+{% block meta_description %}Remote and scheduled onsite IT support for businesses across Portland, Oregon, Vancouver, Washington and the surrounding metro communities.{% endblock %}
 {% block content %}
-<section class="py-5 bg-light service-area-hero">
-  <div class="container">
-    <div class="text-center mx-auto service-area-intro">
-      <h1 class="display-6 fw-bold mb-3">Service Area</h1>
-      <p class="text-muted mb-0">Serving Greater Vancouver and Portland with remote-first support and onsite coverage when needed.</p>
-    </div>
+<section class="page-hero section-paper"><div class="container"><h1>Portland & Vancouver</h1><p class="page-lead">Remote and scheduled onsite IT support across the metro.</p></div></section>
+<section class="section"><div class="container area-layout">
+  <div class="area-copy">
+    <h2>Where we work</h2>
+    <div class="area-regions"><div><h3>Oregon</h3><p>Portland and surrounding metro communities.</p></div><div><h3>Washington</h3><p>Vancouver and the surrounding Clark County area.</p></div></div>
+    <p>Remote help is available during business hours. Onsite work is ${{ pricing.hourly }}/hour with a one-hour minimum, plus ${{ pricing.travel_hourly }}/hour for agreed round-trip travel. We confirm availability and costs before a visit.</p>
+    <a class="text-link" href="{% url 'contact' %}">Check your location</a>
   </div>
-</section>
-
-<section class="py-5">
-  <div class="container">
-    <div class="p-3 p-lg-4 border rounded-4 bg-white mb-4">
-      <div class="ratio ratio-16x9 service-area-map">
-        <iframe
-          src="https://maps.google.com/maps?q=45.6387,-122.6615&output=embed&z=11"
-          style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-      </div>
-    </div>
-
-    <div class="row g-4">
-      <div class="col-md-6">
-        <div class="p-4 border rounded-4 h-100 bg-white">
-          <h2 class="h5 fw-bold">Onsite + Remote</h2>
-          <p class="text-muted mb-0">Fast response for urgent issues, with proactive maintenance to reduce disruptions.</p>
-        </div>
-      </div>
-      <div class="col-md-6">
-        <div class="p-4 border rounded-4 h-100 bg-white">
-          <h2 class="h5 fw-bold">Business-focused</h2>
-          <p class="text-muted mb-0">Support tailored for business environments, from small offices to multi-site organizations.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-{% endblock %} 
+  <div class="area-map"><iframe src="https://maps.google.com/maps?q=45.59,-122.67&amp;output=embed&amp;z=10" title="Map of Portland, Oregon and Vancouver, Washington" width="680" height="480" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><p class="map-caption">Regional reference. Onsite availability is confirmed for your address.</p></div>
+</div></section>
+{% endblock %}

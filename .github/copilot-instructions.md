@@ -1,106 +1,45 @@
-# Dunn Technologies AI Agent Instructions
+# Dunn Technologies project guide
 
-## Project Overview
-This is a **Django 6.0.2 corporate marketing website** for Dunn Technologies (IT services in Greater Vancouver/Portland). The site is a simple brochure with contact lead generation.
+This is a Django 6.0.2 brochure and lead-generation website for business IT support in Portland, Oregon and Vancouver, Washington. Python 3.12 or newer is required.
 
-## Architecture
+## Application structure
 
-### Key Components
-- **`dunntechnologies/`** - Django project configuration (settings, WSGI, URL router)
-- **`website/`** - Main Django app containing pages, forms, and views
-- **Database** - SQLite (`db.sqlite3`), currently minimal schema (only Django auth/admin)
-- **Frontend** - Bootstrap 5.3.3 (CDN) + custom CSS in `website/templates/website/` and `website/static/`
+- `dunntechnologies/`: settings, WSGI/ASGI and root URL configuration.
+- `website/views.py`: home, services, pricing, service_area, about and contact views; `render_site` supplies shared pricing context.
+- `website/pricing.py`: public rates and the monthly-minimum calculation. Keep all website prices consistent with this source.
+- `website/forms.py`: contact fields, autocomplete attributes, sanitization and team-size validation.
+- `website/templates/website/`: pages extending `base.html`.
+- `website/static/website/css/site.css`: the active design system.
+- `website/static/website/js/site.js`: mobile navigation and the pricing estimate.
+- `website/tests.py`: page, pricing, contact validation, email and preselection tests.
+- `staticfiles/`: generated deployment output; refresh with `collectstatic` after static changes.
 
-### Page Structure
-- **Views** (`website/views.py`) - Function-based views for: home, services, service_area, about, contact
-- **URLs** (`website/urls.py`) - Routes pages with Django `name=` attributes for template linking
-- **Templates** (`website/templates/website/`) - Base template extends with block content pattern
-- **Forms** (`website/forms.py`) - ContactForm with Bootstrap CSS classes (`form-control`)
+The frontend is local CSS and JavaScript without Bootstrap, external icon fonts, npm or a bundler. The map is a lazy Google embed. Content and navigation work without JavaScript, and FAQ disclosures use native `details`. On small screens, the contact form appears before the secondary information.
 
-### Email Integration  
-**Contact form submission flow** (see `contact` view):
-1. Form validation using `ContactForm` 
-2. Send email via Django SMTP (`settings.DEFAULT_FROM_EMAIL`)
-3. SMTP configured in settings: `smtp.yourprovider.com` on port 587
-4. Email recipient currently hardcoded as `your_email@dunntech.com` - consider making this configurable
+The owner wants a simple website with brief, direct copy and little visual motion. Do not add entrance animations, scroll effects, smooth scrolling or moving hover effects. Keep the local photograph and brand colors; use plain headings and short descriptions.
 
-## Critical Patterns & Conventions
+Tool selection follows the client's business needs, existing systems and budget. Open-source tools are an option for controlling internal operating costs. Paid products are equally appropriate when they fit the business better; agree on subscription costs in the proposal. Public copy should emphasize business fit, dependable support and clear costs.
 
-### Template System
-- **Inheritance**: All pages extend `base.html` using Django block tags (`{% block content %}`, `{% block title %}`)
-- **Navbar**: Uses Bootstrap navbar component with `ms-auto` for right-alignment; links use `{% url 'name' %}` syntax
-- **Messages Framework**: Contact page displays success messages via `django.contrib.messages`
-- **Static Files**: Load with `{% load static %}` at template top; CSS loads from CDN and `/website/static/website/css/site.css`
+## Routing and content
 
-### Form Patterns
-- Forms use Django's form class with `widget` customization
-- Standard Bootstrap class applied: `form-control`, `form-select` (implied for future use)
-- Email backend configured; failure mode uses `fail_silently=False` (will raise exception if email fails)
+Preserve route names `home`, `services`, `pricing`, `service_area`, `about`, and `contact`. Use Django URL reversal and static tags in templates. The service-page groups are support, networks, protection and cloud. Use the existing four section IDs for fragment links.
 
-### URL Naming Convention
-Routes use human-readable names: `home`, `services`, `service_area`, `about`, `contact`
-Use these **exact** names when generating template links or reverse() calls.
+The monthly plan covers business-hours remote support for agreed users and workstations. Onsite visits, projects, third-party licenses, specialist systems and after-hours arrangements are separate. Avoid unsupported claims about live 24/7 helpdesk, certifications, response guarantees, testimonials or bundled protection. Rates and scope are described in `README.md`.
 
-## Developer Workflows
+## Contact flow
 
-### Running the Development Server
-```bash
-# Activate virtual environment
-dunn-technologies-app-venv\Scripts\activate  # Windows
-# or: source dunn-technologies-app-venv/bin/activate  # Linux/Mac
+The contact view accepts `plan`, `services` and `users` query parameters for preselection. `ContactForm` validates and sanitizes submissions. Email uses environment-configured SMTP and recipient settings with the sender's email as reply-to. Failed sends preserve input and show a customer-facing message. Success redirects to the contact page so a refresh cannot resend the message. Templates show associated labels, a validation summary and field errors.
 
-# Run migrations (if models change)
-python manage.py migrate
+Use an in-memory or console email backend for local verification. Do not send test messages through a real recipient. Credentials stay in the deployment environment and outside source control. The settings do not automatically load `.env` files.
 
-# Start dev server (runs on http://127.0.0.1:8000/)
+## Verification and deployment
+
+```powershell
+python -m pip install -r requirements.txt
+python manage.py check
+python manage.py test
+python manage.py collectstatic --noinput
 python manage.py runserver
 ```
 
-### Database Migrations
-- Models are currently minimal; any new models added require:
-  ```bash
-  python manage.py makemigrations
-  python manage.py migrate
-  ```
-
-### Admin Access
-- Django admin panel at `/admin/` - use default auth system
-- No custom admin classes configured yet
-
-## Common Modifications
-
-### Adding a New Page
-1. Create a view function in `website/views.py` returning `render(request, "website/pagename.html")`
-2. Add URL pattern to `website/urls.py` with a name: `path("pagename/", views.pagename, name="pagename")`
-3. Create template file `website/templates/website/pagename.html` extending base.html
-4. Link from navbar in `base.html` using `{% url 'pagename' %}`
-
-### Modifying Contact Form  
-- Edit `ContactForm` class in `website/forms.py`
-- Update corresponding template `website/templates/website/contact.html` to match fields
-- **Note**: Email recipient is currently hardcoded in views.py - extract to settings for configurability
-
-## Known Issues & Technical Debt
-- **Duplicate function**: `contact` view defined twice in `website/views.py` - keep second definition (more complete), remove first
-- **Empty models**: `website/models.py` is unused; add if expanding features (blog, testimonials, case studies, etc.)
-- **Test coverage**: `website/tests.py` empty - no tests written
-- **Hardcoded values**: Email recipient should be configurable via settings or environment variable
-- **DEBUG mode**: Currently `DEBUG=True` - must be `False` in production
-
-## Environment Variables (Production)
-When deploying, set via `.env` or environment:
-- `SECRET_KEY` - Replace Django default (currently exposed in settings)
-- `DEBUG` - Set to `False`
-- `ALLOWED_HOSTS` - Configure for production domain
-- `EMAIL_HOST_PASSWORD` - Set app-specific password for email sender
-- Database connection if switching from SQLite
-
-## Static Files & Frontend
-- Bootstrap 5.3.3 loaded from CDN (no npm/bundler setup)
-- Custom CSS in `website/static/website/css/site.css`
-- Run `python manage.py collectstatic` before production deployment
-
-## Git Workflow
-- `.gitignore` configured for standard Python/Django project
-- Virtual environment excluded from version control
-- Database (`db.sqlite3`) should be excluded or synchronized carefully for team dev
+The database is SQLite and contains Django's standard auth/admin/session schema. No custom business model migration is required for the website refresh. Read `README.md` for setup, public pricing rationale and the production configuration boundary.

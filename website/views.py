@@ -1,14 +1,20 @@
 import logging
 from smtplib import SMTPException
 
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.contrib import messages
 from django.conf import settings
 from django.core.mail import EmailMessage
 from .forms import ContactForm
+from .pricing import PRICING, monthly_estimate
 
 
 logger = logging.getLogger(__name__)
+
+
+def render_site(request, template, context=None):
+    """Keep public rates consistent across the website."""
+    return render(request, template, {"pricing": PRICING, **(context or {})})
 
 # Service slug -> human label mapping used for pricing and contact prefill
 SERVICE_LABELS = {
@@ -23,23 +29,26 @@ SERVICE_LABELS = {
 
 
 def home(request):
-    return render(request, "website/home.html")
+    return render_site(request, "website/home.html")
 
 
 def services(request):
-    return render(request, "website/services.html")
+    return render_site(request, "website/services.html")
 
 
 def service_area(request):
-    return render(request, "website/service_area.html")
+    return render_site(request, "website/service_area.html")
 
 
 def about(request):
-    return render(request, "website/about.html")
+    return render_site(request, "website/about.html")
 
 
 def pricing(request):
-    return render(request, "website/pricing.html")
+    return render_site(request, "website/pricing.html", {
+        "estimate_default": monthly_estimate(5),
+        "onsite_example": PRICING["hourly"] + PRICING["travel_hourly"],
+    })
 
 
 def contact(request):
@@ -59,6 +68,7 @@ def contact(request):
                 f"Company: {data['company']}\n"
                 f"Email: {data['email']}\n"
                 f"Phone: {data['phone']}\n\n"
+                f"Team size: {data.get('users') or 'Not specified'}\n\n"
                 f"Message:\n{data['message']}\n\n"
                 f"Plan: {data.get('plan')}\n"
                 f"Selected services: {data.get('selected_services')}"
@@ -69,9 +79,10 @@ def contact(request):
             if not recipient or recipient == "your_email@dunntech.com":
                 messages.error(
                     request,
-                    "Contact email is not configured yet. Set CONTACT_RECIPIENT_EMAIL in your environment.",
+                    "The contact form is temporarily unavailable. Please try again later.",
                 )
-                return render(request, "website/contact.html", {"form": form})
+                logger.error("Contact recipient has not been configured")
+                return render_site(request, "website/contact.html", {"form": form})
 
             email = EmailMessage(
                 subject=subject,
@@ -87,13 +98,13 @@ def contact(request):
                 logger.exception("Contact form email failed: %s", exc)
                 messages.error(
                     request,
-                    "Your message could not be sent right now. Please verify email settings and try again.",
+                    "Your message could not be sent right now. Your details are still below; please try again later.",
                 )
-                return render(request, "website/contact.html", {"form": form})
+                return render_site(request, "website/contact.html", {"form": form})
 
             messages.success(request, "Your message has been sent.")
-            form = ContactForm()
-            return render(request, "website/contact.html", {"form": form})
+            # Redirect so refreshing the confirmation cannot resend the email.
+            return redirect("contact")
     else:
         initial = {}
         if prefilled_plan:
@@ -104,6 +115,12 @@ def contact(request):
             for s in prefilled_services.split(','):
                 services.append(SERVICE_LABELS.get(s, s.replace('-', ' ').title()))
             initial['selected_services'] = ', '.join(services)
+        try:
+            users = int(request.GET.get('users', ''))
+        except (TypeError, ValueError):
+            users = None
+        if users is not None and 1 <= users <= 500:
+            initial['users'] = users
         form = ContactForm(initial=initial)
 
-    return render(request, "website/contact.html", {"form": form})
+    return render_site(request, "website/contact.html", {"form": form})

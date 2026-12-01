@@ -1,81 +1,15 @@
 {% extends "website/base.html" %}
-{% block title %}About | Dunn Technologies{% endblock %}
-{% block meta_description %}Learn about Dunn Technologies, a managed service provider focused on practical, proactive IT support for businesses in Greater Vancouver and Portland.{% endblock %}
+{% block title %}About Dunn Technologies | Local IT for Portland & Vancouver{% endblock %}
+{% block meta_description %}Dunn Technologies brings practical engineering, clear communication and personal IT support to small businesses in Portland, OR and Vancouver, WA.{% endblock %}
 {% block content %}
-<section class="py-5 bg-light about-hero">
-  <div class="container">
-    <div class="text-center mx-auto about-intro">
-      <h1 class="display-6 fw-bold mb-3">About Dunn Technologies</h1>
-      <p class="text-muted mb-0">
-      Dunn Technologies is a managed service provider supporting businesses in Greater Vancouver and Portland.
-      We focus on practical, proactive IT operations across support, security, backup, and infrastructure.
-      </p>
-    </div>
+<section class="page-hero section-paper"><div class="container"><h1>About Dunn Technologies</h1><p class="page-lead">Local IT support for small businesses.</p></div></section>
+<section class="section"><div class="container story-layout">
+  <div><h2>Our approach</h2></div>
+  <div class="story-copy">
+    <p>Dunn Technologies supports teams across Portland, Oregon and Vancouver, Washington with everyday IT, networks and infrastructure projects.</p>
+    <p>We explain the options, address the cause of problems and check our work. You receive a written scope and price before service starts.</p>
+    <p>We choose tools that fit your business, budget and existing systems. Any paid subscriptions are agreed in your quote.</p>
+    <a class="text-link" href="{% url 'contact' %}">Contact us</a>
   </div>
-</section>
-
-<section class="py-5">
-  <div class="container">
-
-    <div class="row g-4 mb-5">
-      <div class="col-md-6 col-lg-3">
-        <div class="p-4 border rounded-4 h-100 text-center bg-white">
-          <div class="mb-3">
-            <i class="bi bi-gear-fill text-success" style="font-size: 2.5rem;"></i>
-          </div>
-          <h3 class="h6 fw-bold">Engineering-first</h3>
-          <p class="small text-muted mb-0">Solutions built on solid technical foundations, not shortcuts.</p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-3">
-        <div class="p-4 border rounded-4 h-100 text-center bg-white">
-          <div class="mb-3">
-            <i class="bi bi-shield-check text-success" style="font-size: 2.5rem;"></i>
-          </div>
-          <h3 class="h6 fw-bold">Security-focused</h3>
-          <p class="small text-muted mb-0">Proactive protection as a core part of every engagement.</p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-3">
-        <div class="p-4 border rounded-4 h-100 text-center bg-white">
-          <div class="mb-3">
-            <i class="bi bi-currency-dollar text-success" style="font-size: 2.5rem;"></i>
-          </div>
-          <h3 class="h6 fw-bold">Cost-conscious</h3>
-          <p class="small text-muted mb-0">Open-source and modern platforms reduce waste and licensing bloat.</p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-3">
-        <div class="p-4 border rounded-4 h-100 text-center bg-white">
-          <div class="mb-3">
-            <i class="bi bi-headset text-success" style="font-size: 2.5rem;"></i>
-          </div>
-          <h3 class="h6 fw-bold">Responsive</h3>
-          <p class="small text-muted mb-0">Local support with fast response times for critical issues.</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="row g-4">
-      <div class="col-lg-8">
-        <div class="p-4 border rounded-4 bg-white about-approach">
-          <h2 class="h5 fw-bold mb-3">Our approach</h2>
-          <ul class="text-muted mb-0">
-            <li>Standardize where possible, customize where it pays off.</li>
-            <li>Leverage open-source to reduce cost and improve transparency.</li>
-            <li>Use modern, popular platforms when they reduce risk or operational friction.</li>
-            <li>Build long-term partnerships based on trust and performance.</li>
-          </ul>
-        </div>
-      </div>
-      <div class="col-lg-4">
-        <div class="p-4 border rounded-4 bg-white h-100">
-          <h2 class="h5 fw-bold mb-3">Ready to talk?</h2>
-          <p class="text-muted mb-3">Let’s discuss your IT priorities and build a clear path forward.</p>
-          <a href="{% url 'contact' %}" class="btn btn-success w-100">Request a Consultation</a>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+</div></section>
 {% endblock %}
